@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Success - Network Configurator</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div class="container">
+  <div class="success-container">
+    <div class="success-card">
+      <div class="success-icon">
+        <i class="fas fa-check-circle"></i>
+      </div>
+
+      <h1>Device Registered Successfully!</h1>
+
+      <div class="success-message" th:if="${successMessage}">
+        <p th:text="${successMessage}"></p>
+      </div>
+
+      <div class="success-details">
+        <div class="detail-item">
+          <i class="fas fa-cogs"></i>
+          <div>
+            <h3>What's Happening Now</h3>
+            <p>1. XML configuration file is being generated with MAC address as filename</p>
+            <p>2. Network validation is complete and successful</p>
+            <p>3. Configuration is being sent to the Juniper device automatically</p>
+          </div>
+        </div>
+
+        <div class="detail-item">
+          <i class="fas fa-clock"></i>
+          <div>
+            <h3>Next Steps</h3>
+            <p>• Check System Logs for real-time progress updates</p>
+            <p>• View Devices page to monitor configuration status</p>
+            <p>• Configuration files are saved in ./generated-configs/</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="success-actions">
+        <a th:href="@{/devices/logs}" class="btn btn-primary">
+          <i class="fas fa-clipboard-list"></i> View System Logs
+        </a>
+        <a th:href="@{/devices/list}" class="btn btn-secondary">
+          <i class="fas fa-list"></i> View All Devices
+        </a>
+        <a th:href="@{/devices/register}" class="btn btn-outline">
+          <i class="fas fa-plus-circle"></i> Register Another Device
+        </a>
+      </div>
+
+      <div class="success-note">
+        <i class="fas fa-lightbulb"></i>
+        <p><strong>Note:</strong> Configuration deployment may take a few moments.
+          Check the logs for real-time updates on the deployment status.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+  // Redirect to home after 30 seconds
+  setTimeout(function() {
+    window.location.href = '/';
+  }, 30000);
+</script>
+</body>
+</html>

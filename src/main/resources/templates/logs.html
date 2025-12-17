@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Logs - Network Configurator</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div class="container">
+  <header class="header">
+    <div class="logo">
+      <i class="fas fa-network-wired"></i>
+      <h1>System Logs & Activity</h1>
+    </div>
+    <nav class="nav">
+      <a th:href="@{/}" class="nav-link"><i class="fas fa-home"></i> Home</a>
+      <a th:href="@{/devices/register}" class="nav-link"><i class="fas fa-plus-circle"></i> Register Device</a>
+      <a th:href="@{/devices/list}" class="nav-link"><i class="fas fa-list"></i> Devices</a>
+      <a th:href="@{/devices/logs}" class="nav-link active"><i class="fas fa-clipboard-list"></i> System Logs</a>
+    </nav>
+  </header>
+
+  <main class="main-content">
+    <div class="logs-container">
+      <div class="logs-header">
+        <h2><i class="fas fa-clipboard-list"></i> System Activity Log</h2>
+        <div class="logs-actions">
+          <form th:action="@{/devices/logs/clear}" method="post" class="inline-form">
+            <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to clear all logs?')">
+              <i class="fas fa-trash"></i> Clear Logs
+            </button>
+          </form>
+          <button class="btn btn-secondary" onclick="refreshLogs()">
+            <i class="fas fa-sync-alt"></i> Refresh
+          </button>
+          <button class="btn btn-outline" onclick="exportLogs()">
+            <i class="fas fa-download"></i> Export
+          </button>
+        </div>
+      </div>
+
+      <div th:if="${successMessage}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i>
+        <span th:text="${successMessage}"></span>
+      </div>
+
+      <div class="logs-info">
+        <div class="info-card">
+          <i class="fas fa-info-circle"></i>
+          <div>
+            <h4>Log Information</h4>
+            <p>System logs show all activities including device registration, XML generation, and deployment status.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="logs-list" id="logsList">
+        <div class="log-entry" th:each="log : ${logs}"
+             th:classappend="${#strings.contains(log, 'ERROR')} ? 'log-error' :
+                                        ${#strings.contains(log, 'WARN')} ? 'log-warning' :
+                                        ${#strings.contains(log, 'INFO')} ? 'log-info' : 'log-debug'">
+          <div class="log-timestamp" th:text="${#strings.substring(log, 1, 20)}"></div>
+          <div class="log-message" th:text="${#strings.substring(log, 22)}"></div>
+          <div class="log-level">
+            <span th:if="${#strings.contains(log, 'ERROR')}" class="level-badge error">ERROR</span>
+            <span th:if="${#strings.contains(log, 'WARN')}" class="level-badge warning">WARN</span>
+            <span th:if="${#strings.contains(log, 'INFO')}" class="level-badge info">INFO</span>
+            <span th:if="${#strings.contains(log, 'DEBUG')}" class="level-badge debug">DEBUG</span>
+          </div>
+        </div>
+
+        <div th:if="${#lists.isEmpty(logs)}" class="no-logs">
+          <i class="fas fa-clipboard"></i>
+          <h3>No Logs Available</h3>
+          <p>System activity will appear here once you start configuring devices.</p>
+        </div>
+      </div>
+
+      <div class="logs-stats">
+        <div class="stat-item">
+          <span class="stat-label">Total Logs:</span>
+          <span class="stat-value" th:text="${#lists.size(logs)}">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Last Updated:</span>
+          <span class="stat-value" th:text="${#dates.createNow()}">Now</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Auto-refresh:</span>
+          <span class="stat-value">
+                            <label class="switch">
+                                <input type="checkbox" id="autoRefresh" onchange="toggleAutoRefresh()">
+                                <span class="slider"></span>
+                            </label>
+                        </span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>&copy; 2024 Network Configurator | Real-time System Monitoring</p>
+  </footer>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+  let autoRefreshInterval;
+
+  function refreshLogs() {
+    window.location.reload();
+  }
+
+  function toggleAutoRefresh() {
+    const autoRefresh = document.getElementById('autoRefresh');
+    if (autoRefresh.checked) {
+      autoRefreshInterval = setInterval(refreshLogs, 5000); // Refresh every 5 seconds
+    } else {
+      clearInterval(autoRefreshInterval);
+    }
+  }
+
+  function exportLogs() {
+    const logs = document.querySelectorAll('.log-message');
+    let logText = 'Network Configurator - System Logs\n';
+    logText += 'Generated: ' + new Date().toISOString() + '\n\n';
+
+    logs.forEach(log => {
+      logText += log.textContent + '\n';
+    });
+
+    const blob = new Blob([logText], { type: 'text/plain' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'system-logs-' + new Date().toISOString().slice(0,10) + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  }
+
+  // Auto-scroll to bottom of logs
+  window.addEventListener('load', function() {
+    const logsList = document.getElementById('logsList');
+    logsList.scrollTop = logsList.scrollHeight;
+  });
+
+  // Clean up interval on page unload
+  window.addEventListener('beforeunload', function() {
+    clearInterval(autoRefreshInterval);
+  });
+</script>
+</body>
+</html>

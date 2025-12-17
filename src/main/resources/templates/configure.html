@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Device - Network Configurator</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<div class="container">
+    <header class="header">
+        <div class="logo">
+            <i class="fas fa-network-wired"></i>
+            <h1>Register Network Device</h1>
+        </div>
+        <nav class="nav">
+            <a th:href="@{/}" class="nav-link"><i class="fas fa-home"></i> Home</a>
+            <a th:href="@{/devices/register}" class="nav-link active"><i class="fas fa-plus-circle"></i> Register Device</a>
+            <a th:href="@{/devices/list}" class="nav-link"><i class="fas fa-list"></i> Devices (<span th:text="${deviceCount}"></span>/4)</a>
+            <a th:href="@{/devices/logs}" class="nav-link"><i class="fas fa-clipboard-list"></i> System Logs</a>
+        </nav>
+    </header>
+
+    <main class="main-content">
+        <div class="form-container">
+            <div class="form-header">
+                <h2><i class="fas fa-microchip"></i> Device Registration Form</h2>
+                <p>Register up to 4 network devices. Current: <span th:text="${deviceCount}"></span>/4</p>
+            </div>
+
+            <div th:if="${errorMessage}" class="alert alert-error">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span th:text="${errorMessage}"></span>
+            </div>
+
+            <form th:action="@{/devices/register}" th:object="${device}" method="post" class="device-form" id="deviceForm">
+                <!-- Basic Device Information -->
+                <fieldset class="fieldset">
+                    <legend><i class="fas fa-info-circle"></i> Basic Information</legend>
+
+                    <div class="form-group">
+                        <label for="deviceName">
+                            <i class="fas fa-tag"></i> Device Name *
+                        </label>
+                        <input type="text" id="deviceName" th:field="*{deviceName}"
+                               required placeholder="e.g., Juniper-SRX-300">
+                        <small class="form-help">Descriptive name for the device</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="macAddress">
+                            <i class="fas fa-id-card"></i> MAC Address *
+                        </label>
+                        <input type="text" id="macAddress" th:field="*{macAddress}"
+                               required placeholder="00:1A:2B:3C:4D:5E"
+                               pattern="^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$">
+                        <small class="form-help">Format: 00:1A:2B:3C:4D:5E or 00-1A-2B-3C-4D-5E</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="managementIp">
+                            <i class="fas fa-server"></i> Management IP *
+                        </label>
+                        <input type="text" id="managementIp" th:field="*{managementIp}"
+                               required placeholder="192.168.1.1">
+                        <small class="form-help">IP address for device management</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="networkType">
+                            <i class="fas fa-network-wired"></i> Network Type *
+                        </label>
+                        <select id="networkType" th:field="*{networkType}" required
+                                class="form-select" onchange="showNetworkConfig(this.value)">
+                            <option value="">Select Network Type</option>
+                            <option th:each="type : ${networkTypes}"
+                                    th:value="${type}"
+                                    th:text="${type.displayName}"></option>
+                        </select>
+                    </div>
+                </fieldset>
+
+                <!-- Dynamic Network Configuration -->
+                <div id="networkConfigSection">
+                    <!-- IPv4 Configuration -->
+                    <fieldset class="fieldset network-config" id="ipv4Config" style="display: none;">
+                        <legend><i class="fas fa-globe"></i> IPv4 Configuration</legend>
+
+                        <div class="form-group">
+                            <label for="ipAddress">
+                                <i class="fas fa-address-card"></i> IP Address *
+                            </label>
+                            <input type="text" id="ipAddress" th:field="*{networkConfig.ipAddress}"
+                                   placeholder="192.168.1.100">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="subnetMask">
+                                    <i class="fas fa-mask"></i> Subnet Mask *
+                                </label>
+                                <select id="subnetMask" th:field="*{networkConfig.subnetMask}"
+                                        class="form-select">
+                                    <option value="255.255.255.0">255.255.255.0 (/24)</option>
+                                    <option value="255.255.255.128">255.255.255.128 (/25)</option>
+                                    <option value="255.255.255.192">255.255.255.192 (/26)</option>
+                                    <option value="255.255.255.224">255.255.255.224 (/27)</option>
+                                    <option value="255.255.255.240">255.255.255.240 (/28)</option>
+                                    <option value="255.255.255.248">255.255.255.248 (/29)</option>
+                                    <option value="255.255.255.252">255.255.255.252 (/30)</option>
+                                    <option value="255.255.255.254">255.255.255.254 (/31)</option>
+                                    <option value="255.255.255.255">255.255.255.255 (/32)</option>
+                                    <option value="255.255.0.0">255.255.0.0 (/16)</option>
+                                    <option value="255.0.0.0">255.0.0.0 (/8)</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="gateway">
+                                    <i class="fas fa-route"></i> Gateway *
+                                </label>
+                                <input type="text" id="gateway" th:field="*{networkConfig.gateway}"
+                                       placeholder="192.168.1.1">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="dns1">
+                                    <i class="fas fa-database"></i> Primary DNS
+                                </label>
+                                <input type="text" id="dns1" th:field="*{networkConfig.dns1}"
+                                       placeholder="8.8.8.8">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="dns2">
+                                    <i class="fas fa-database"></i> Secondary DNS
+                                </label>
+                                <input type="text" id="dns2" th:field="*{networkConfig.dns2}"
+                                       placeholder="8.8.4.4">
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <!-- IPv6 Configuration -->
+                    <fieldset class="fieldset network-config" id="ipv6Config" style="display: none;">
+                        <legend><i class="fas fa-satellite-dish"></i> IPv6 Configuration</legend>
+
+                        <div class="form-group">
+                            <label for="ipv6Address">
+                                <i class="fas fa-address-card"></i> IPv6 Address *
+                            </label>
+                            <input type="text" id="ipv6Address" th:field="*{networkConfig.ipv6Address}"
+                                   placeholder="2001:0db8:85a3::8a2e:0370:7334">
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="prefixLength">
+                                    <i class="fas fa-ruler"></i> Prefix Length *
+                                </label>
+                                <input type="number" id="prefixLength" th:field="*{networkConfig.prefixLength}"
+                                       min="1" max="128" value="64">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="ipv6Gateway">
+                                    <i class="fas fa-route"></i> IPv6 Gateway
+                                </label>
+                                <input type="text" id="ipv6Gateway" th:field="*{networkConfig.ipv6Gateway}"
+                                       placeholder="2001:0db8:85a3::1">
+                            </div>
+                        </div>
+                    </fieldset>
+
+                    <!-- PPPoE Configuration -->
+                    <fieldset class="fieldset network-config" id="pppoeConfig" style="display: none;">
+                        <legend><i class="fas fa-plug"></i> PPPoE Configuration</legend>
+
+                        <div class="form-group">
+                            <label for="username">
+                                <i class="fas fa-user"></i> Username *
+                            </label>
+                            <input type="text" id="username" th:field="*{networkConfig.username}"
+                                   placeholder="your_username@provider.com">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password">
+                                <i class="fas fa-lock"></i> Password *
+                            </label>
+                            <input type="password" id="password" th:field="*{networkConfig.password}"
+                                   placeholder="••••••••">
+                            <small class="form-help">PPPoE authentication password</small>
+                        </div>
+                    </fieldset>
+
+                    <!-- DHCP Configuration -->
+                    <fieldset class="fieldset network-config" id="dhcpConfig" style="display: none;">
+                        <legend><i class="fas fa-sync-alt"></i> DHCP Configuration</legend>
+                        <div class="info-box">
+                            <i class="fas fa-info-circle"></i>
+                            <p>DHCP configuration will be automatically obtained from the network.
+                                Only management IP is required for device access.</p>
+                        </div>
+                    </fieldset>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="window.history.back()">
+                        <i class="fas fa-arrow-left"></i> Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-check-circle"></i> Register Device
+                    </button>
+                    <button type="button" class="btn btn-outline" onclick="document.getElementById('deviceForm').reset();">
+                        <i class="fas fa-redo"></i> Reset Form
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2024 Network Configurator | Device Registration</p>
+    </footer>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script>
+    function showNetworkConfig(networkType) {
+        // Hide all config sections
+        document.querySelectorAll('.network-config').forEach(section => {
+            section.style.display = 'none';
+        });
+
+        // Show selected config section
+        if (networkType) {
+            const configId = networkType.toLowerCase() + 'Config';
+            const configSection = document.getElementById(configId);
+            if (configSection) {
+                configSection.style.display = 'block';
+            }
+        }
+    }
+
+    // Initialize form based on existing data
+    document.addEventListener('DOMContentLoaded', function() {
+        const networkTypeSelect = document.getElementById('networkType');
+        if (networkTypeSelect.value) {
+            showNetworkConfig(networkTypeSelect.value);
+        }
+    });
+</script>
+</body>
+</html>
